@@ -1,0 +1,409 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>每日抽卡 - 莫蘭迪設計</title>
+    <!-- 引入 Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@300;400;700&display=swap" rel="stylesheet">
+    <style>
+        /* Morandi Style Update: 使用您指定的暖棕色背景 #DDC9BC */
+        body {
+            font-family: 'Noto+Sans+TC', sans-serif;
+            background-color: #DDC9BC; /* 更新為新的暖棕色 */
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            padding: 20px;
+        }
+        /* 定義主卡片容器和陰影，使用單欄佈局 */
+        .card-container {
+            max-width: 90%; 
+            width: 450px; 
+            background-color: white;
+            border-radius: 1.5rem; 
+            box-shadow: 0 15px 30px -5px rgba(0, 0, 0, 0.05), 0 4px 6px -2px rgba(0, 0, 0, 0.03); /* 輕柔的陰影 */
+            transition: transform 0.3s ease-in-out;
+        }
+        /* 按鈕樣式: 使用低飽和度的灰藍色漸變 */
+        .draw-button {
+            background: linear-gradient(135deg, #94A3B8, #64748B); /* Soft Gray-Blue Gradient */
+            transition: all 0.2s;
+        }
+        .draw-button:hover {
+            box-shadow: 0 8px 15px -4px rgba(100, 116, 139, 0.6); /* 使用莫蘭迪色系的陰影 */
+            transform: translateY(-2px);
+        }
+        /* 新增：抽卡圖片的卡片樣式 - 保持形狀，融入莫蘭迪的柔和感 */
+        .card-image {
+            width: 100%;
+            max-width: 250px; 
+            /* 移除固定高度，讓其依圖片比例自適應 */
+            margin: 0 auto; 
+            border-radius: 0.75rem; 
+            box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05); 
+            overflow: hidden;
+            background-color: #e2e8f0; 
+        }
+        /* 移除原有的多欄響應式設定，改為垂直單欄堆疊 */
+        @media (min-width: 768px) {
+            .card-container {
+                width: 450px;
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <div id="card-container" class="card-container">
+        
+        <!-- 內容區塊：垂直堆疊，文字和圖片都置中 -->
+        <div class="p-8 md:p-10 flex flex-col justify-between items-center text-center">
+            
+            <!-- 靜態標題區塊 -->
+            <h1 class="text-3xl font-bold text-gray-800 mb-6">每日抽卡</h1> <!-- 移除 mb-2，將 mb-6 移到這裡來保持間距 -->
+            <!-- 莫蘭迪風格分隔線: 已移除下方敘述文字和分隔線 -->
+            
+            <!-- 初始提示 (未抽卡前顯示) - 現在顯示卡片背面 -->
+            <div id="initial-prompt" class="w-full min-h-[440px] flex items-center justify-center mb-8 transition-opacity duration-500">
+                <!-- 移除提示文字，改為顯示卡片背面 -->
+                <div class="card-image transition-transform duration-500 hover:scale-[1.03] cursor-pointer">
+                    <img 
+                        src="https://duk.tw/fRvv4J.jpg"
+                        alt="" 
+                        class="w-full h-auto object-contain" 
+                    >
+                </div>
+            </div>
+
+            <!-- 動態結果容器 (抽卡後才顯示) -->
+            <div id="result-container" class="opacity-0 transition-opacity duration-700 w-full flex flex-col items-center">
+                
+                <!-- 圖片卡片區塊 -->
+                <div class="card-image mb-8">
+                    <img 
+                        id="card-image-display"
+                        src="https://duk.tw/fRvv4J.jpg" 
+                        alt="" 
+                        class="w-full h-auto object-contain" 
+                    >
+                </div>
+                
+                <!-- 啟發語句顯示區: 使用淺莫蘭迪藍背景和深莫蘭迪藍文字 -->
+                <div class="w-full min-h-[120px] flex items-center justify-center bg-[#EAEFF5] p-6 rounded-lg mb-8">
+                    <p id="quote-display" class="text-xl italic font-medium text-[#5C6870] text-center leading-relaxed">
+                        <!-- 語句將會在這裡顯示 -->
+                    </p>
+                </div>
+            </div>
+
+            <!-- 抽卡按鈕 (新增 mb-4 來增加間距) -->
+            <button 
+                id="draw-button" 
+                class="draw-button w-full text-white font-semibold py-3 px-6 rounded-full shadow-lg hover:shadow-xl focus:outline-none focus:ring-4 focus:ring-slate-400 focus:ring-opacity-50 mb-4"
+                onclick="drawCard()"
+            >
+                抽取今日卡片
+            </button>
+
+            <!-- 新增回主頁/重新開始按鈕 -->
+            <button 
+                id="home-button" 
+                class="w-full text-gray-600 font-semibold py-3 px-6 rounded-full border-2 border-gray-400 hover:bg-gray-100 transition-colors focus:outline-none"
+                onclick="goToHomepage()"
+                style="display: none;" <!-- 初始狀態隱藏 -->
+            >
+                回到主頁
+            </button>
+        </div>
+    </div>
+
+    <script>
+        // 每日啟發語句列表 (共 50 句，確保與圖片數量一致，避免重複組合)
+        const quotes = [
+            "改變從來不會太遲，從現在開始，你就是全新的你。",
+            "所有的偉大，都源於一個勇敢的開始。",
+            "保持好奇心，它是你持續前進的燃料。",
+            "專注於你能控制的事，放手讓你無法改變的。",
+            "今天的小努力，是明日的大收穫。",
+            "生命中的美好，往往藏在那些不經意的瞬間。",
+            "在困境中，別忘了你內在的韌性與力量。",
+            "面對挑戰，試著從不同的角度尋找答案。",
+            "讓你的行動比言語更有力量。",
+            "別害怕慢下來，停頓也是為了更好的出發。",
+            // 新增 10 句語錄 (總數 11-20)
+            "行動是成功的階梯，腳印是目標的見證。",
+            "真正的成長，是接受不完美的自己。",
+            "每一次呼吸，都是一次新的開始。",
+            "靜心聆聽，答案往往就在你心裡。",
+            "別讓昨天的陰影，遮蔽了今天的陽光。",
+            "你的熱情，是你獨一無二的指南針。",
+            "感恩當下，生活中的每一刻都值得珍惜。",
+            "跨出舒適圈，世界將為你展開新的一頁。",
+            "保持善良，它會引導你走向更光明的路。",
+            "讓創意飛翔，將平凡變成不凡。",
+            // 新增 10 句語錄 (總數 21-30)
+            "每個微小的選擇，都在雕塑你的未來樣貌。",
+            "放慢腳步，才能真正感受生活的細膩之處。",
+            "你的價值，從不取決於他人的眼光。",
+            "接受混亂，成長往往發生在界線之外。",
+            "用寬容對待自己，你已經盡力了。",
+            "尋找內心的寧靜，它是最強大的避風港。",
+            "每一次失敗，都是一次重新校準方向的機會。",
+            "讓簡單成為一種力量，化繁為簡，輕裝前行。",
+            "今天為自己種下一顆希望的種子。",
+            "真正的自由，來自於自我接納與愛。",
+            // 新增 10 句語錄 (總數 31-40)
+            "勇敢地做自己，別人已經有太多人做了。",
+            "最好的時光永遠是現在，而非追憶過去或期待未來。",
+            "內心的平靜，比任何外界的掌聲都重要。",
+            "別被定義，你的潛力遠超過你的想像。",
+            "用愛和理解去填補你生活中的空白。",
+            "從細節處尋找美，每一天都充滿奇蹟。",
+            "讓挑戰成為你的老師，而不是你的障礙。",
+            "真正的財富，是擁有一顆知足常樂的心。",
+            "每一次堅持，都是對自我信念的肯定。",
+            "保持開放的心態，學習是永無止境的旅程。",
+            // 新增 10 句語錄 (總數 41-50)
+            "給予自己片刻喘息，效率來自於適度的休息。",
+            "用溫柔的眼光看待世界，你會發現更多美好。",
+            "每一個結束，都是為下一個嶄新篇章鋪路。",
+            "你的夢想值得你為它冒險與奮鬥。",
+            "讓今天的笑容，成為你最好的名片。",
+            "專注於解決方案，而不是無止盡地重溫問題。",
+            "真正的智慧，是知道自己還有許多要學習。",
+            "允許自己犯錯，這是通往精進的必經之路。",
+            "用開放的心去迎接意外的驚喜與機會。",
+            "愛自己，是你一生中最浪漫的開始。"
+        ];
+        
+        // 卡片圖片 URL 列表 (共 50 張)
+        const cardImages = [
+            "https://duk.tw/UVqpOe.jpg",
+            "https://duk.tw/Tax2fp.jpg",
+            "https://duk.tw/6h6Te2.jpg",
+            "https://duk.tw/JGkenR.jpg",
+            "https://duk.tw/eTX8ZV.jpg",
+            "https://duk.tw/QU4Vq3.jpg",
+            "https://duk.tw/c3EFl6.jpg",
+            "https://duk.tw/koyHBq.jpg",
+            "https://duk.tw/QPyxLV.jpg",
+            "https://duk.tw/FG55pO.jpg",
+            // 新增的 10 張圖片 (總數 11-20)
+            "https://duk.tw/VbMXBu.jpg",
+            "https://duk.tw/5zFk6P.jpg",
+            "https://duk.tw/Mk1pfD.jpg",
+            "https://duk.tw/qcMQBj.jpg",
+            "https://duk.tw/QjUk3R.jpg",
+            "https://duk.tw/aHZvEl.jpg",
+            "https://duk.tw/yhRnlB.jpg",
+            "https://duk.tw/aZcR57.jpg",
+            "https://duk.tw/eJMxkb.jpg",
+            "https://duk.tw/fZp81G.jpg",
+            // 新增的 10 張圖片 (總數 21-30)
+            "https://duk.tw/axiprU.jpg",
+            "https://duk.tw/JCAg4l.jpg",
+            "https://duk.tw/pLg56l.jpg",
+            "https://duk.tw/uDBNpW.jpg",
+            "https://duk.tw/FrLMo7.jpg",
+            "https://duk.tw/rZyuJH.jpg",
+            "https://duk.tw/jbN8k0.jpg",
+            "https://duk.tw/YEQ17Y.jpg",
+            "https://duk.tw/3XpUmx.jpg",
+            "https://duk.tw/A9TsaV.jpg",
+            // 新增的 10 張圖片 (總數 31-40)
+            "https://duk.tw/ZQRi6o.jpg",
+            "https://duk.tw/KxTHGB.jpg",
+            "https://duk.tw/617eDH.jpg",
+            "https://duk.tw/jClibM.jpg",
+            "https://duk.tw/tCDoiV.jpg",
+            "https://duk.tw/AWnaUW.jpg",
+            "https://duk.tw/0DfsaE.jpg",
+            "https://duk.tw/bxEhVZ.jpg",
+            "https://duk.tw/2GTRJ1.jpg",
+            "https://duk.tw/zacSmc.jpg",
+            // 新增的 10 張圖片 (總數 41-50)
+            "https://duk.tw/Eu68Bf.jpg",
+            "https://duk.tw/rbob0U.jpg",
+            "https://duk.tw/dz3GgS.jpg",
+            "https://duk.tw/R6x3mh.jpg",
+            "https://duk.tw/86dZy1.jpg",
+            "https://duk.tw/kk2Qly.jpg",
+            "https://duk.tw/kFJnza.jpg",
+            "https://duk.tw/HlpUHK.jpg",
+            "https://duk.tw/afnB35.jpg",
+            "https://duk.tw/nyT1X9.jpg"
+        ];
+        
+        // 追蹤已抽取的索引，確保文字和圖片組合不重複
+        let usedIndices = [];
+
+        /**
+         * 隨機選擇一個尚未被使用的索引。
+         * @returns {number | null} 尚未使用的索引，如果全部使用完則返回 null。
+         */
+        function getRandomUnusedIndex() {
+            const totalCount = quotes.length;
+            
+            // 檢查是否所有卡片都已抽取
+            if (usedIndices.length === totalCount) {
+                // 如果所有卡片都已抽取，清空 usedIndices，重新開始循環
+                usedIndices = [];
+            }
+
+            // 取得所有未使用的索引
+            const availableIndices = Array.from({ length: totalCount }, (_, i) => i)
+                                         .filter(i => !usedIndices.includes(i));
+            
+            if (availableIndices.length === 0) return null; // 理論上不應該發生，但作為安全檢查
+            
+            // 從未使用的索引中隨機選取一個
+            const randomIndex = Math.floor(Math.random() * availableIndices.length);
+            const selectedIndex = availableIndices[randomIndex];
+            
+            return selectedIndex;
+        }
+
+        /**
+         * 處理抽卡邏輯，顯示結果並切換按鈕文字。
+         */
+        function drawCard() {
+            const resultContainer = document.getElementById('result-container');
+            const initialPrompt = document.getElementById('initial-prompt');
+            const quoteDisplay = document.getElementById('quote-display');
+            const drawButton = document.getElementById('draw-button');
+            const cardImageDisplay = document.getElementById('card-image-display');
+            const homeButton = document.getElementById('home-button'); 
+            
+            const selectedIndex = getRandomUnusedIndex();
+
+            if (selectedIndex === null) {
+                // 如果所有卡片都已抽取並重置，可以在這裡給予提示
+                // 這裡使用自定義的 modal 替換 alert
+                showCustomModal("所有卡片已抽取完畢，將重置卡牌庫！"); 
+                goToHomepage();
+                return;
+            }
+
+            // 將選中的索引加入已使用列表
+            usedIndices.push(selectedIndex);
+
+            // 1. 隱藏初始的卡片背面
+            initialPrompt.style.opacity = '0';
+            setTimeout(() => {
+                initialPrompt.style.display = 'none';
+                
+                // 2. 根據選定的索引取得語錄和圖片
+                const selectedQuote = quotes[selectedIndex];
+                const selectedImage = cardImages[selectedIndex];
+
+                // 3. 設置語錄內容和圖片來源
+                // 在設置新內容前，先隱藏結果容器以達到更換效果
+                resultContainer.style.opacity = '0'; 
+                
+                setTimeout(() => {
+                    quoteDisplay.textContent = selectedQuote;
+                    cardImageDisplay.src = selectedImage;
+                    
+                    // 4. 顯示結果容器並帶有淡入動畫
+                    resultContainer.style.opacity = '1';
+                    resultContainer.style.display = 'flex';
+                    
+                    // 5. 顯示回主頁按鈕
+                    homeButton.style.display = 'block';
+
+                    // 6. 更新抽卡按鈕文字
+                    drawButton.textContent = "再次抽取";
+                }, 300); // 延遲，給予淡出時間
+                
+            }, 300); 
+        }
+
+        /**
+         * 將應用程式重置回初始狀態 (即回主頁)，並重置已抽取紀錄。
+         */
+        function goToHomepage() {
+            const resultContainer = document.getElementById('result-container');
+            const initialPrompt = document.getElementById('initial-prompt');
+            const drawButton = document.getElementById('draw-button');
+            const homeButton = document.getElementById('home-button');
+            
+            // 重置已抽取索引
+            usedIndices = []; 
+
+            // 1. 隱藏結果容器
+            resultContainer.style.opacity = '0';
+            resultContainer.style.display = 'none';
+
+            // 2. 顯示初始卡片背面
+            initialPrompt.style.display = 'flex';
+            setTimeout(() => {
+                initialPrompt.style.opacity = '1';
+            }, 50); 
+            
+            // 3. 隱藏回主頁按鈕
+            homeButton.style.display = 'none';
+
+            // 4. 重設抽卡按鈕文字
+            drawButton.textContent = "抽取今日卡片";
+        }
+
+        /**
+         * 顯示自定義訊息視窗 (取代 alert)
+         * @param {string} message 要顯示的訊息
+         */
+        function showCustomModal(message) {
+            // 在這裡可以插入一個簡單的 DOM 元素來顯示 modal
+            const modalId = 'custom-modal';
+            let modal = document.getElementById(modalId);
+            
+            if (!modal) {
+                // 如果 modal 不存在，則建立它
+                modal = document.createElement('div');
+                modal.id = modalId;
+                modal.className = 'fixed inset-0 bg-gray-600 bg-opacity-50 flex items-center justify-center z-50 transition-opacity duration-300 opacity-0';
+                modal.innerHTML = `
+                    <div class="bg-white p-6 rounded-lg shadow-2xl max-w-sm w-full transform transition-transform duration-300 scale-90">
+                        <p class="text-lg font-semibold text-gray-800 mb-4">${message}</p>
+                        <button onclick="closeCustomModal()" class="w-full bg-[#94A3B8] text-white py-2 rounded-full hover:bg-[#64748B] transition-colors">確認</button>
+                    </div>
+                `;
+                document.body.appendChild(modal);
+            } else {
+                // 如果 modal 存在，只更新內容
+                modal.querySelector('p').textContent = message;
+            }
+
+            // 顯示 modal
+            setTimeout(() => {
+                modal.style.opacity = '1';
+                modal.querySelector('div').classList.remove('scale-90');
+                modal.querySelector('div').classList.add('scale-100');
+            }, 10);
+        }
+
+        /**
+         * 關閉自定義訊息視窗
+         */
+        function closeCustomModal() {
+            const modal = document.getElementById('custom-modal');
+            if (modal) {
+                modal.style.opacity = '0';
+                modal.querySelector('div').classList.remove('scale-100');
+                modal.querySelector('div').classList.add('scale-90');
+                setTimeout(() => {
+                    modal.remove(); // 移除 DOM 元素
+                }, 300);
+            }
+        }
+
+        // 頁面載入時不自動執行抽卡，保持初始狀態。
+        window.onload = function() {
+            // 確保初始提示是可見的，結果容器是隱藏的
+            document.getElementById('result-container').style.display = 'none';
+        };
+    </script>
+</body>
+</html>
